@@ -6,7 +6,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-01
 
 The first release: SwiftPM by URL, from the `v0.1.0` tag. Targets the v1
 contract at ensemble-weather-spec `7954268` (the server's public spec at
