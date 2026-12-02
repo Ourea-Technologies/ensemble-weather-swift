@@ -103,7 +103,11 @@ class Handler(BaseHTTPRequestHandler):
         parts = [p for p in url.path.split("/") if p][2:]  # drop "api", "v1"
         status, payload = 200, None
         if parts[:1] == ["locations"] and len(parts) == 3:
-            payload = forecast_body(query)
+            if query.get("models") == ["true"] and not self.headers.get("X-API-Key"):
+                status, payload = 403, {"error": "PRO_REQUIRED",
+                                        "message": "`models` requires a Pro subscription."}
+            else:
+                payload = forecast_body(query)
         elif parts[:1] == ["locations"] and len(parts) == 4 and parts[3] == "current":
             payload = current_body(query.get("units", ["metric"])[0])
         elif parts[:1] == ["locations"] and len(parts) == 4 and parts[3] == "alerts":

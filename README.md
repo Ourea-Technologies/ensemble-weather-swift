@@ -28,8 +28,55 @@ and `.product(name: "EnsembleWeather", package: "ensemble-weather-swift")` to yo
 
 ## Quickstart
 
-An anonymous forecast for Mt. Hood Meadows: the next 24 hours' temperature as
-a range, and the chance of at least 6 in (15 cm) of snow. No signup, no key.
+A forecast at any coordinates in the forecast domain (CONUS), with a free API
+key. Create an account at https://oureawx.com/register, then make a key at
+https://oureawx.com/account, and export it:
+
+```sh
+export OUREA_API_KEY=ow_...
+```
+
+```swift
+import EnsembleWeather
+import Foundation
+
+// free API key, 1,000 coordinate forecasts a month
+guard let apiKey = ProcessInfo.processInfo.environment["OUREA_API_KEY"], !apiKey.isEmpty else {
+    print("PointForecast: set OUREA_API_KEY to your free API key to run this example.")
+    exit(0)
+}
+
+let client = Client(apiKey: apiKey)
+let forecast = try await client.getPointForecast(
+    latitude: 45.3311, longitude: -121.7113, elevationMeters: 1829,
+    options: ForecastOptions(maxHours: 48))
+
+if let point = forecast.point {
+    print(
+        "Grid point \(point.latitude), \(point.longitude) at \(point.elevation) \(forecast.units.heightUnit)"
+    )
+}
+for hour in (forecast.series.timeseries ?? []).prefix(6) {
+    let wind = hour.ensemble.windSpeed
+    print(
+        "\(hour.validTime): \(hour.conditionText); wind median \(wind.median.map { "\($0)" } ?? "n/a") \(forecast.units.speedUnit)"
+    )
+}
+```
+
+This is [`examples/Sources/PointForecast/main.swift`](examples/Sources/PointForecast/main.swift);
+run it with `swift run --package-path examples PointForecast`. A free key gets
+**1,000 forecasts by coordinates per UTC calendar month**. Past that, the call
+throws an `OureaError` with category `.rateLimited` and code
+`MONTHLY_QUOTA_EXCEEDED` (a `429`) until 00:00 UTC on the 1st; its
+`retryAfter` is the seconds until then. A Pro key is unmetered.
+
+### No key: named locations
+
+No signup and no key: forecasts for named locations (ski areas, passes,
+towns) are open to anonymous calls at the Free tier. The next 24 hours'
+temperature at Mt. Hood Meadows as a range, and the chance of at least 6 in
+(15 cm) of snow:
 
 ```swift
 import EnsembleWeather
@@ -65,10 +112,17 @@ run it with `swift run --package-path examples Quickstart`.
 
 Without a key, calls are anonymous at the Free tier: named-location
 forecasts, current conditions and alerts, 10 days ahead, the latest run, and
-members as the plume view. A Plus key adds the snow trend; a Pro key adds
-forecasts at any coordinates, 15 days, per-model data, historical runs and
-every member variable. See
-[pricing](https://oureawx.com/pricing).
+members as the plume view. A free key adds your own rate-limit budget and
+1,000 forecasts by coordinates (`getPointForecast`) per UTC calendar month,
+shared by the account's keys; past that, `429 MONTHLY_QUOTA_EXCEEDED` until
+the month turns. A key on a Plus or Founder account is a free key for
+coordinates. A Plus key adds the snow trend; a Pro key adds unmetered
+forecasts at coordinates, current conditions and alerts at coordinates
+(`getPointCurrent`, `getPointAlerts`), 15 days, per-model data, historical
+runs and every member variable.
+
+Get a key: create an account at https://oureawx.com/register, then make a key
+at https://oureawx.com/account. See [pricing](https://oureawx.com/pricing).
 
 ```swift
 let client = Client(apiKey: "ow_...")   // or set OUREA_API_KEY
@@ -179,7 +233,7 @@ an avalanche zone's `properties["forecast_url"]` stays `forecast_url`.
 
 | Method | Route | Access |
 |---|---|---|
-| `forecast(for:)`, `getPointForecast` | a named location's forecast; one at coordinates | anonymous; Pro |
+| `forecast(for:)`, `getPointForecast` | a named location's forecast; one at coordinates | anonymous; free key (1,000 a month) or Pro |
 | `currentConditions(for:)`, `getPointCurrent` | current conditions (a mountain pass also gets `pass`) | anonymous; Pro |
 | `alerts(for:)`, `getPointAlerts` | active alerts | anonymous; Pro |
 | `nearbyLocations(to:)`, `getPointNearby` | the nearest locations | anonymous |
@@ -200,13 +254,13 @@ an avalanche zone's `properties["forecast_url"]` stays `forecast_url`.
 
 | Example | Shows |
 |---|---|
-| [`Quickstart`](examples/Sources/Quickstart/main.swift) | the program above, anonymous |
-| [`PointForecast`](examples/Sources/PointForecast/main.swift) | a forecast at coordinates with elevation (Pro key from `OUREA_API_KEY`) |
+| [`PointForecast`](examples/Sources/PointForecast/main.swift) | the quickstart above: a forecast at coordinates with elevation (free key from `OUREA_API_KEY`) |
+| [`Quickstart`](examples/Sources/Quickstart/main.swift) | a named location, anonymous (no key) |
 | [`ChanceOfSnow`](examples/Sources/ChanceOfSnow/main.swift) | several `prob` terms in one call, with their windows and member counts |
 | [`StormTotal`](examples/Sources/StormTotal/main.swift) | `totals` window distributions for precipitation and snowfall |
 | [`SearchAndCatalog`](examples/Sources/SearchAndCatalog/main.swift) | search, then page through the catalog with the cursor |
 | [`CurrentAndAlerts`](examples/Sources/CurrentAndAlerts/main.swift) | current conditions and active alerts for a location |
-| [`ErrorHandling`](examples/Sources/ErrorHandling/main.swift) | catching an out-of-coverage error by its code; reading rate-limit state |
+| [`ErrorHandling`](examples/Sources/ErrorHandling/main.swift) | `PRO_REQUIRED` on a Pro-only option (`includesModels`), recognising `MONTHLY_QUOTA_EXCEEDED`, an out-of-coverage error by its code; reading rate-limit state |
 | [`Units`](examples/Sources/Units/main.swift) | the same forecast in metric and imperial |
 | [`SnowReport`](examples/Sources/SnowReport/main.swift) | the blend's models, the snowiest ski areas this week (explore), a season to date, the snowpack and the snow trend |
 | [`Maps`](examples/Sources/Maps/main.swift) | GeoJSON alert outlines in a bounding box, and the avalanche zones |
@@ -220,9 +274,9 @@ Every call throws `OureaError` (or `CancellationError`). It carries
 `.outsideCoverage`, `.rateLimited`, `.unavailable`, `.connection`, `.usage`,
 `.invalidResponse`), the API's `code` verbatim, `status`, `message`,
 `requestID`, `docURL` (the code's entry on the docs errors page), `parameter`
-(on a 400 about one query parameter), `nearestLocation` (on a `PRO_REQUIRED`
-coordinate request: a named location that answers without a key) and, for
-429/503/504, `retryAfter`.
+(on a 400 about one query parameter), `nearestLocation` (on an anonymous
+coordinate request refused with `PRO_REQUIRED`: a named location that answers
+without a key) and, for 429/503/504, `retryAfter`.
 
 ```swift
 do {
@@ -234,8 +288,9 @@ do {
 
 Connection errors (except TLS failures), 429, 502, 503 and 504 are retried,
 twice by default (`Configuration.maxRetries`), waiting `Retry-After` (up to
-60 s; longer is returned as the error) or full-jitter backoff. Nothing else
-is retried. Read the rate-limit state from `response.metadata.rateLimit` or
+60 s; longer is returned as the error) or full-jitter backoff. So
+`MONTHLY_QUOTA_EXCEEDED`, whose `Retry-After` is the seconds until the month
+turns, is thrown at once rather than waited out. Nothing else is retried. Read the rate-limit state from `response.metadata.rateLimit` or
 `client.rateLimit`; budgets differ by tier, so never hard-code them.
 Responses are revalidated through a local `ETag` cache (on by default).
 

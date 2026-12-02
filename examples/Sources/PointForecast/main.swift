@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // Point forecast: a forecast at coordinates and a given elevation (Timberline
-// Lodge's upper mountain). Forecasts at arbitrary points need a Pro key, read
-// from OUREA_API_KEY; without one this example says so and exits.
+// Lodge's upper mountain), with a free API key. A free API key gets 1,000
+// coordinate forecasts a month. Make one at https://oureawx.com/account and
+// export it as OUREA_API_KEY; without one this example says so and exits 0.
 
 import EnsembleWeather
 import Foundation
 
+// free API key, 1,000 coordinate forecasts a month
 guard let apiKey = ProcessInfo.processInfo.environment["OUREA_API_KEY"], !apiKey.isEmpty else {
-    print("point_forecast needs a Pro API key in OUREA_API_KEY; skipping.")
+    print("PointForecast: set OUREA_API_KEY to your free API key to run this example.")
     exit(0)
 }
 
