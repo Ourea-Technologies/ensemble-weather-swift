@@ -25,9 +25,13 @@ for hour in forecast.series.timeseries ?? [] {
 
 ## Add a key
 
-Pass it to the client, or set `OUREA_API_KEY` in the environment. A Pro key
-unlocks forecasts at any coordinates, 15 days, per-model data and every
-member variable. See <https://oureawx.com/pricing>.
+Pass it to the client, or set `OUREA_API_KEY` in the environment. Create an
+account at <https://oureawx.com/register>, then make a key at
+<https://oureawx.com/account>. A free key gets 1,000 forecasts at any
+coordinates per UTC calendar month, then `429 MONTHLY_QUOTA_EXCEEDED` until the
+month turns. A Pro key makes those unmetered and adds current conditions and
+alerts at coordinates, 15 days, per-model data and every member variable. See
+<https://oureawx.com/pricing>.
 
 ```swift
 let client = Client(apiKey: "ow_...")

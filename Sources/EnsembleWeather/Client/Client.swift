@@ -62,7 +62,10 @@ public final class Client: Sendable {
 
     /// The forecast at a point (`getPointForecast`).
     ///
-    /// Needs a Pro key.
+    /// Needs an API key. A free key gets 1,000 of these per UTC calendar month, then
+    /// `429 MONTHLY_QUOTA_EXCEEDED` (category ``OureaError/Category/rateLimited``, with
+    /// ``OureaError/retryAfter`` the seconds until 00:00 UTC on the 1st) until the month turns; a
+    /// Pro key is unmetered. With no key the API answers `PRO_REQUIRED`.
     ///
     /// - Parameters:
     ///   - latitude: Degrees north, sent exactly as given.

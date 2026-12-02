@@ -3,7 +3,7 @@
 #
 # Builds every example and runs it against the local mock API
 # (scripts/mock_server.py), failing if any example exits non-zero.
-# Examples that need a Pro key skip themselves unless OUREA_API_KEY is set.
+# Examples that need an API key skip themselves unless OUREA_API_KEY is set.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

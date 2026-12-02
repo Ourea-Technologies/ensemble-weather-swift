@@ -6,6 +6,20 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Docs and examples follow the API's free coordinate allowance (KAN-3847): a
+  free API key gets 1,000 forecasts by coordinates per UTC calendar month,
+  then `429 MONTHLY_QUOTA_EXCEEDED`. The README quickstart now leads with
+  `examples/Sources/PointForecast`, a coordinate forecast with a free key from
+  `OUREA_API_KEY`, and keeps the anonymous named-location quickstart as the
+  no-signup path; `scripts/check-readme` checks both against their examples.
+  `ErrorHandling` shows `PRO_REQUIRED` on a Pro-only option
+  (`includesModels`) and recognises `MONTHLY_QUOTA_EXCEEDED` by
+  `OureaError.code`; the mock API refuses anonymous `models=true`. The
+  `getPointForecast` documentation no longer says it needs a Pro key. No code
+  change.
+
 ## [0.1.0] - 2026-12-01
 
 The first release: SwiftPM by URL, from the `v0.1.0` tag. Targets the v1
